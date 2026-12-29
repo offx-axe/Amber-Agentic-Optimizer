@@ -1,0 +1,166 @@
+<Page
+    x:Class="Aether.Pages.ServicesPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Aether"
+    xmlns:models="using:Aether.Models"
+    xmlns:ctl="using:Aether.Controls"
+    Background="Transparent" Loaded="Page_Loaded">
+    <Grid Padding="24,16,24,24" RowSpacing="16">
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <VisualState x:Name="WideState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="1040" />
+                    </VisualState.StateTriggers>
+                </VisualState>
+                <VisualState x:Name="NarrowState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="DetailCol.Width" Value="0" />
+                        <Setter Target="ListRowDef.Height" Value="240" />
+                        <Setter Target="DetailRowDef.Height" Value="*" />
+                        <Setter Target="DetailCard.(Grid.Row)" Value="1" />
+                        <Setter Target="DetailCard.(Grid.Column)" Value="0" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Spacing="2">
+            <TextBlock Text="Services" Style="{StaticResource PageTitleStyle}" AutomationProperties.HeadingLevel="Level1" />
+            <TextBlock Text="Review background services. Anticheat services are locked and cannot be modified here."
+                       Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <ctl:WrapPanel Grid.Row="1" HorizontalSpacing="8" VerticalSpacing="8">
+            <AutoSuggestBox x:Name="Search" PlaceholderText="Search services... (Ctrl+F)" MinWidth="220" Width="240"
+                            AutomationProperties.Name="Search Windows services" TextChanged="Search_TextChanged">
+                <AutoSuggestBox.KeyboardAccelerators>
+                    <KeyboardAccelerator Modifiers="Control" Key="F" Invoked="FocusSearch_Invoked" />
+                </AutoSuggestBox.KeyboardAccelerators>
+            </AutoSuggestBox>
+            <ComboBox x:Name="FilterCombo" SelectedIndex="0" MinWidth="168" SelectionChanged="Filter_Changed" AutomationProperties.Name="Category filter">
+                <x:String>Non-Essential Only</x:String><x:String>All Services</x:String>
+            </ComboBox>
+            <ComboBox x:Name="StateCombo" SelectedIndex="0" MinWidth="128" SelectionChanged="Filter_Changed" AutomationProperties.Name="Status filter">
+                <x:String>Any Status</x:String><x:String>Running</x:String><x:String>Stopped</x:String>
+            </ComboBox>
+            <Button Content="Refresh" Style="{StaticResource SecondaryButtonStyle}" IsEnabled="{x:Bind IsNotBusy, Mode=OneWay}" Click="Refresh_Click"
+                    ToolTipService.ToolTip="Reload services (F5)">
+                <Button.KeyboardAccelerators><KeyboardAccelerator Key="F5" /></Button.KeyboardAccelerators>
+            </Button>
+            <Border Background="{StaticResource BgPanelBrush}" BorderBrush="{StaticResource BorderSubtleBrush}"
+                    BorderThickness="1" CornerRadius="{StaticResource ControlCornerRadius}" Padding="10,6" Height="32">
+                <TextBlock Text="{x:Bind CountLabel, Mode=OneWay}" Style="{StaticResource MonoDataStyle}" VerticalAlignment="Center" />
+            </Border>
+            <ProgressRing Width="18" Height="18" IsActive="{x:Bind IsBusy, Mode=OneWay}"
+                          Visibility="{x:Bind local:UI.Vis(IsBusy), Mode=OneWay}" VerticalAlignment="Center" />
+        </ctl:WrapPanel>
+
+        <Grid Grid.Row="2" ColumnSpacing="16" RowSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="320" />
+                <ColumnDefinition x:Name="DetailCol" Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition x:Name="ListRowDef" Height="*" />
+                <RowDefinition x:Name="DetailRowDef" Height="0" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource PanelStyle}">
+                <Grid>
+                    <ListView x:Name="List" ItemsSource="{x:Bind Items}" SelectionMode="Single" SelectionChanged="List_SelectionChanged"
+                              ItemContainerStyle="{StaticResource MasterItemStyle}" AutomationProperties.Name="Windows services list">
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="models:ServiceItem">
+                                <Grid ColumnSpacing="10" MinHeight="48">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                    <Ellipse Width="7" Height="7" Fill="{x:Bind local:UI.DotBrush(IsRunning)}" VerticalAlignment="Center" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                                        <TextBlock Text="{x:Bind Display}" Style="{StaticResource BodyTextStyle}" TextTrimming="CharacterEllipsis"
+                                                   ToolTipService.ToolTip="{x:Bind Display}" />
+                                        <TextBlock Text="{x:Bind Name}" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                                                   Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <FontIcon Glyph="&#xE72E;" FontSize="12" Foreground="{StaticResource StatusWarningBrush}"
+                                                  Visibility="{x:Bind local:UI.Vis(IsProtected)}" ToolTipService.ToolTip="Protected anticheat service" />
+                                        <TextBlock Text="{x:Bind StatusText}" Style="{StaticResource MonoBadgeStyle}"
+                                                   Foreground="{x:Bind local:UI.DotBrush(IsRunning)}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                    <StackPanel MinHeight="160" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="16"
+                                Visibility="{x:Bind local:UI.Vis(IsListEmpty), Mode=OneWay}">
+                        <FontIcon Glyph="&#xE912;" FontSize="24" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" />
+                        <TextBlock Text="No services match the current filter." Style="{StaticResource BodyTextStyle}"
+                                   Foreground="{StaticResource TextSecondaryBrush}" TextAlignment="Center" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Border x:Name="DetailCard" Grid.Row="0" Grid.Column="1" Style="{StaticResource PanelStyle}">
+                <Grid>
+                    <StackPanel MinHeight="180" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{x:Bind local:UI.VisNot(HasSelection), Mode=OneWay}">
+                        <FontIcon Glyph="&#xE912;" FontSize="24" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" />
+                        <TextBlock Text="Select a service to see details." Style="{StaticResource BodyTextStyle}" Foreground="{StaticResource TextSecondaryBrush}" />
+                    </StackPanel>
+                    <ScrollViewer Visibility="{x:Bind local:UI.Vis(HasSelection), Mode=OneWay}">
+                        <StackPanel>
+                            <Border Padding="20,16" Background="#9909090D" CornerRadius="8,8,0,0" BorderBrush="#14FFFFFF" BorderThickness="0,0,0,1">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="{x:Bind Selected.Display, Mode=OneWay}" FontSize="18" FontWeight="SemiBold"
+                                               Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                                    <TextBlock Text="{x:Bind Selected.Name, Mode=OneWay}" FontFamily="{StaticResource MonoFont}" FontSize="12"
+                                               Foreground="{StaticResource TextSecondaryBrush}" IsTextSelectionEnabled="True" />
+                                </StackPanel>
+                            </Border>
+                            <Border Margin="20,12,20,0" Padding="12" Background="{StaticResource BgElevatedBrush}"
+                                    BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="{StaticResource BadgeCornerRadius}">
+                                <TextBlock Text="{x:Bind Selected.Guidance, Mode=OneWay}" Style="{StaticResource BodyTextStyle}" TextWrapping="Wrap" />
+                            </Border>
+
+                            <ctl:WrapPanel Margin="20,12,20,0" HorizontalSpacing="8" VerticalSpacing="8">
+                                <Button Content="Start Service" Style="{StaticResource PrimaryButtonStyle}" Click="Start_Click" IsEnabled="{x:Bind CanStartSelected, Mode=OneWay}" />
+                                <Button Content="Stop Service" Style="{StaticResource DangerButtonStyle}" Click="Stop_Click" IsEnabled="{x:Bind CanStopSelected, Mode=OneWay}" />
+                                <Button Content="Set Manual" Style="{StaticResource SecondaryButtonStyle}" Click="Manual_Click" IsEnabled="{x:Bind CanAct, Mode=OneWay}" />
+                                <Button Content="Disable" Style="{StaticResource DangerButtonStyle}" Click="Disable_Click" IsEnabled="{x:Bind CanAct, Mode=OneWay}" />
+                                <Button Content="Restore Original" Style="{StaticResource SecondaryButtonStyle}" Click="Restore_Click" IsEnabled="{x:Bind CanAct, Mode=OneWay}" />
+                            </ctl:WrapPanel>
+
+                            <TextBlock Text="{x:Bind Safety.ModeText, Mode=OneWay}" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" Margin="20,8,20,0" />
+
+                            <Grid Padding="20,16" ColumnSpacing="14" RowSpacing="12">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                <StackPanel Spacing="3"><TextBlock Text="STARTUP TYPE" Style="{StaticResource MicroLabelStyle}" /><TextBlock Text="{x:Bind Selected.StartType, Mode=OneWay}" Style="{StaticResource MonoDataStyle}" IsTextSelectionEnabled="True" TextWrapping="Wrap" /></StackPanel>
+                                <StackPanel Grid.Column="1" Spacing="3"><TextBlock Text="SERVICE NAME" Style="{StaticResource MicroLabelStyle}" /><TextBlock Text="{x:Bind Selected.Name, Mode=OneWay}" Style="{StaticResource MonoDataStyle}" IsTextSelectionEnabled="True" TextWrapping="Wrap" /></StackPanel>
+                                <StackPanel Grid.Column="2" Spacing="3"><TextBlock Text="STATUS" Style="{StaticResource MicroLabelStyle}" /><TextBlock Text="{x:Bind Selected.StatusText, Mode=OneWay}" Style="{StaticResource MonoDataStyle}" /></StackPanel>
+                                <StackPanel Grid.Row="1" Spacing="3"><TextBlock Text="SERVICE TYPE" Style="{StaticResource MicroLabelStyle}" /><TextBlock Text="{x:Bind Selected.ServiceType, Mode=OneWay}" Style="{StaticResource MonoDataStyle}" IsTextSelectionEnabled="True" TextWrapping="Wrap" /></StackPanel>
+                                <StackPanel Grid.Row="1" Grid.Column="1" Spacing="3"><TextBlock Text="CAN STOP" Style="{StaticResource MicroLabelStyle}" /><TextBlock Text="{x:Bind CanStopText, Mode=OneWay}" Style="{StaticResource MonoDataStyle}" /></StackPanel>
+                                <StackPanel Grid.Row="1" Grid.Column="2" Spacing="3"><TextBlock Text="PROTECTED" Style="{StaticResource MicroLabelStyle}" /><TextBlock Text="{x:Bind ProtectedText, Mode=OneWay}" Style="{StaticResource MonoDataStyle}" TextWrapping="Wrap" /></StackPanel>
+                            </Grid>
+
+                            <TextBlock Text="SERVICE DEPENDENCIES" Style="{StaticResource MicroLabelStyle}" Margin="20,0,20,6" />
+                            <Border Margin="20,0,20,20" Padding="12" Background="{StaticResource BgInputBrush}"
+                                    BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="{StaticResource BadgeCornerRadius}">
+                                <TextBlock Text="{x:Bind Selected.Dependencies, Mode=OneWay}" Style="{StaticResource MonoDataStyle}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Page>

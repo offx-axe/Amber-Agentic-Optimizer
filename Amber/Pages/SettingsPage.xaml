@@ -1,0 +1,272 @@
+<Page
+    x:Class="Aether.Pages.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Aether"
+    xmlns:ctl="using:Aether.Controls"
+    Background="Transparent" Loaded="Page_Loaded">
+    <Grid>
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <VisualState x:Name="WideState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="980" />
+                    </VisualState.StateTriggers>
+                </VisualState>
+                <VisualState x:Name="NarrowState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="NvidiaModelCol.Width" Value="0" />
+                        <Setter Target="NvidiaModelCombo.(Grid.Row)" Value="1" />
+                        <Setter Target="NvidiaModelCombo.(Grid.Column)" Value="0" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Padding="24,16,24,24" Spacing="16" MaxWidth="980" HorizontalAlignment="Stretch">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="Settings" Style="{StaticResource PageTitleStyle}" AutomationProperties.HeadingLevel="Level1" />
+                    <TextBlock Text="Configure AI providers, execution safety policies, thermal alerts, and Windows privileges."
+                               Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" />
+                </StackPanel>
+
+                <Border Style="{StaticResource PanelStyle}" Padding="16">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Active AI Provider" Style="{StaticResource SectionHeaderStyle}" AutomationProperties.HeadingLevel="Level2" />
+                        <ComboBox SelectedIndex="{x:Bind Orchestrator.ProviderIndex, Mode=TwoWay}" MinWidth="260" MaxWidth="360"
+                                  SelectionChanged="Provider_Changed" AutomationProperties.Name="AI provider">
+                            <x:String>NVIDIA NIM (OpenAI-Compatible)</x:String>
+                            <x:String>Google Gemini</x:String>
+                        </ComboBox>
+                        <TextBlock Text="API keys are encrypted per user in Windows Credential Locker, never in plaintext config files."
+                                   Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource PanelStyle}" Padding="16">
+                    <StackPanel Spacing="12">
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="NVIDIA NIM Configuration" Style="{StaticResource SectionHeaderStyle}" AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center" />
+                            <Border Grid.Column="1" Visibility="{x:Bind local:UI.Vis(IsNvidiaActive), Mode=OneWay}"
+                                    Background="{StaticResource StatusSuccessTintBrush}" CornerRadius="{StaticResource BadgeCornerRadius}" Padding="8,3">
+                                <TextBlock Text="ACTIVE PROVIDER" Style="{StaticResource MonoBadgeStyle}" Foreground="{StaticResource StatusSuccessBrush}" />
+                            </Border>
+                        </Grid>
+
+                        <PasswordBox x:Name="NvidiaKeyBox" Header="API Key" PlaceholderText="Paste nvapi-... key to save or test"
+                                     AutomationProperties.Name="NVIDIA API key" />
+                        <ctl:WrapPanel HorizontalSpacing="8" VerticalSpacing="8">
+                            <Button x:Name="SaveNvidiaKeyBtn" Content="Save Key to Vault" Style="{StaticResource PrimaryButtonStyle}" Click="SaveNvidiaKey_Click" />
+                            <Button x:Name="TestNvidiaKeyBtn" Content="Test Key" Style="{StaticResource SecondaryButtonStyle}" Click="TestNvidiaKey_Click" />
+                            <ProgressRing x:Name="NvidiaBusyRing" Width="18" Height="18" Visibility="Collapsed" VerticalAlignment="Center" />
+                        </ctl:WrapPanel>
+                        <TextBlock x:Name="NvidiaKeyStatus" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" />
+
+                        <Grid ColumnSpacing="12" RowSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.3*" />
+                                <ColumnDefinition x:Name="NvidiaModelCol" Width="1*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBox Grid.Row="0" Grid.Column="0" x:Name="NvidiaUrlBox" Header="Invoke URL" />
+                            <ComboBox x:Name="NvidiaModelCombo" Grid.Row="0" Grid.Column="1" Header="Model ID" IsEditable="True" HorizontalAlignment="Stretch">
+                                <x:String>nvidia/nemotron-3.5-super-vl-120b-a12b</x:String>
+                                <x:String>nvidia/nemotron-3.5-lightning-30b-a3b</x:String>
+                                <x:String>mistralai/mistral-large-4-1t-a52b</x:String>
+                                <x:String>minimaxai/minimax-m3.1-flash</x:String>
+                                <x:String>moonshotai/kimi-k3.1-pro</x:String>
+                            </ComboBox>
+                        </Grid>
+
+                        <ctl:WrapPanel HorizontalSpacing="12" VerticalSpacing="12">
+                            <ComboBox x:Name="ReasoningCombo" Header="Reasoning Effort" Width="144">
+                                <x:String>low</x:String><x:String>medium</x:String><x:String>high</x:String><x:String>none</x:String>
+                            </ComboBox>
+                            <NumberBox x:Name="MaxTokensBox" Header="Max Tokens" Minimum="256" Maximum="65536" Width="136" SpinButtonPlacementMode="Hidden" />
+                            <NumberBox x:Name="SeedBox" Header="Seed" Minimum="0" Maximum="999999" Width="96" SpinButtonPlacementMode="Hidden" />
+                            <ToggleSwitch x:Name="StreamSwitch" Header="Stream SSE" OnContent="On" OffContent="Off" VerticalAlignment="Bottom" />
+                            <Button Content="Save NVIDIA Settings" Style="{StaticResource SecondaryButtonStyle}" VerticalAlignment="Bottom" Click="SaveNvidiaSettings_Click" />
+                        </ctl:WrapPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource PanelStyle}" Padding="16">
+                    <StackPanel Spacing="12">
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="Google Gemini Configuration" Style="{StaticResource SectionHeaderStyle}" AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center" />
+                            <Border Grid.Column="1" Visibility="{x:Bind local:UI.Vis(IsGeminiActive), Mode=OneWay}"
+                                    Background="{StaticResource StatusSuccessTintBrush}" CornerRadius="{StaticResource BadgeCornerRadius}" Padding="8,3">
+                                <TextBlock Text="ACTIVE PROVIDER" Style="{StaticResource MonoBadgeStyle}" Foreground="{StaticResource StatusSuccessBrush}" />
+                            </Border>
+                        </Grid>
+
+                        <PasswordBox x:Name="KeyBox" Header="API Key" PlaceholderText="Paste Gemini API key to save or test"
+                                     AutomationProperties.Name="Gemini API key" />
+                        <ctl:WrapPanel HorizontalSpacing="8" VerticalSpacing="8">
+                            <Button x:Name="SaveGeminiKeyBtn" Content="Save Key to Vault" Style="{StaticResource SecondaryButtonStyle}" Click="Save_Click" />
+                            <Button x:Name="TestGeminiKeyBtn" Content="Test Key" Style="{StaticResource SecondaryButtonStyle}" Click="Test_Click" />
+                            <ProgressRing x:Name="GeminiBusyRing" Width="18" Height="18" Visibility="Collapsed" VerticalAlignment="Center" />
+                        </ctl:WrapPanel>
+                        <TextBlock x:Name="KeyStatus" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" />
+
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="360" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBox x:Name="ModelBox" Header="Gemini Model ID" HorizontalAlignment="Stretch" />
+                            <Button Grid.Column="1" Content="Save Model" Style="{StaticResource SecondaryButtonStyle}" VerticalAlignment="Bottom" Click="SaveModel_Click" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource PanelStyle}" Padding="16">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Default Autonomy Mode" Style="{StaticResource SectionHeaderStyle}" AutomationProperties.HeadingLevel="Level2" />
+                        <ComboBox SelectedIndex="{x:Bind Safety.AutonomyIndex, Mode=TwoWay}" MinWidth="200" AutomationProperties.Name="Autonomy mode">
+                            <x:String>Supervised</x:String><x:String>Smart Auto</x:String><x:String>Full Control</x:String>
+                        </ComboBox>
+                        <TextBlock Text="Supervised asks before every tool call; Smart Auto runs read-only diagnostics automatically; Full Control executes tools without prompts. Persisted across restarts."
+                                   Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource PanelStyle}" Padding="16">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Thermal Alert Thresholds" Style="{StaticResource SectionHeaderStyle}" AutomationProperties.HeadingLevel="Level2" />
+                        <ctl:WrapPanel HorizontalSpacing="12" VerticalSpacing="12">
+                            <NumberBox x:Name="CpuThreshBox" Header="CPU Alert (°C)" Value="85" Minimum="50" Maximum="105"
+                                       SpinButtonPlacementMode="Inline" Width="160" ValueChanged="Threshold_Changed" />
+                            <NumberBox x:Name="GpuThreshBox" Header="GPU Alert (°C)" Value="85" Minimum="50" Maximum="105"
+                                       SpinButtonPlacementMode="Inline" Width="160" ValueChanged="Threshold_Changed" />
+                        </ctl:WrapPanel>
+                        <TextBlock Text="Triggers an alert badge on the Dashboard when sensor temperatures exceed these limits."
+                                   Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource PanelStyle}" Padding="16">
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="Privileges &amp; Dry-Run Simulation" Style="{StaticResource SectionHeaderStyle}" AutomationProperties.HeadingLevel="Level2" />
+                            <TextBlock Text="{x:Bind Safety.ElevationDetail, Mode=OneWay}" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Button Content="Restart as Admin" Style="{StaticResource SecondaryButtonStyle}"
+                                    Visibility="{x:Bind local:UI.VisNot(Safety.IsElevated)}" Click="Elevate_Click" />
+                            <ToggleSwitch x:Name="DryRunSwitch" IsOn="{x:Bind Safety.DryRun, Mode=OneWay}" MinWidth="0"
+                                          OnContent="Dry-Run" OffContent="Live" Toggled="DryRunSwitch_Toggled"
+                                          AutomationProperties.Name="Dry-run simulation mode" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource PanelStyle}" Padding="16">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Protected Process Allowlist" Style="{StaticResource SectionHeaderStyle}" AutomationProperties.HeadingLevel="Level2" />
+                        <TextBlock Text="Anticheat and system components Amber will never stop, disable, or modify. Read-only."
+                                   Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" />
+                        <ItemsRepeater ItemsSource="{x:Bind Tags}">
+                            <ItemsRepeater.Layout><UniformGridLayout MinItemWidth="175" MinRowSpacing="6" MinColumnSpacing="6" ItemsStretch="Fill" /></ItemsRepeater.Layout>
+                            <ItemsRepeater.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <Border Background="{StaticResource BgInputBrush}" BorderBrush="{StaticResource BorderSubtleBrush}"
+                                            BorderThickness="1" CornerRadius="{StaticResource BadgeCornerRadius}" Padding="8,5"
+                                            ToolTipService.ToolTip="{x:Bind}">
+                                        <TextBlock Text="{x:Bind}" Style="{StaticResource MonoDataStyle}" TextTrimming="CharacterEllipsis" />
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsRepeater.ItemTemplate>
+                        </ItemsRepeater>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource PanelStyle}" Padding="16">
+                    <StackPanel Spacing="12">
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="KeyAuth Account &amp; Subscription" Style="{StaticResource SectionHeaderStyle}" AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center" />
+                            <Border Grid.Column="1" Visibility="{x:Bind local:UI.Vis(KeyAuth.IsAuthenticated), Mode=OneWay}"
+                                    Background="{StaticResource StatusSuccessTintBrush}" CornerRadius="{StaticResource BadgeCornerRadius}" Padding="8,3">
+                                <TextBlock Text="{x:Bind KeyAuth.SubscriptionName, Mode=OneWay}" Style="{StaticResource MonoBadgeStyle}" Foreground="{StaticResource StatusSuccessBrush}" />
+                            </Border>
+                        </Grid>
+
+                        <ctl:WrapPanel HorizontalSpacing="24" VerticalSpacing="8">
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="USERNAME" Style="{StaticResource MicroLabelStyle}" />
+                                <TextBlock Text="{x:Bind KeyAuth.Username, Mode=OneWay}" Style="{StaticResource MonoDataStyle}" />
+                            </StackPanel>
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="EXPIRATION" Style="{StaticResource MicroLabelStyle}" />
+                                <TextBlock Text="{x:Bind KeyAuth.ExpiryDisplay, Mode=OneWay}" Style="{StaticResource MonoDataStyle}" />
+                            </StackPanel>
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="TIME REMAINING" Style="{StaticResource MicroLabelStyle}" />
+                                <TextBlock Text="{x:Bind KeyAuth.TimeLeftDisplay, Mode=OneWay}" Style="{StaticResource MonoDataStyle}" Foreground="{StaticResource AccentPrimaryBrush}" />
+                            </StackPanel>
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="MACHINE HWID" Style="{StaticResource MicroLabelStyle}" />
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Text="{x:Bind KeyAuth.HwidShort, Mode=OneWay}" Style="{StaticResource MonoDataStyle}" ToolTipService.ToolTip="{x:Bind KeyAuth.Hwid}" />
+                                    <Button x:Name="SettingsCopyHwidBtn" Content="Copy" Style="{StaticResource SecondaryButtonStyle}" Height="24" Padding="8,0" FontSize="11"
+                                            Click="CopyHwid_Click" AutomationProperties.Name="Copy KeyAuth HWID" />
+                                </StackPanel>
+                            </StackPanel>
+                        </ctl:WrapPanel>
+
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="360" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBox x:Name="UpgradeLicenseBox" Header="Extend / Upgrade License Key" PlaceholderText="Paste new KeyAuth key"
+                                     FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Upgrade license key" />
+                            <Button x:Name="RedeemUpgradeBtn" Grid.Column="1" Content="Redeem Key" Style="{StaticResource SecondaryButtonStyle}"
+                                    VerticalAlignment="Bottom" Click="RedeemUpgrade_Click" IsEnabled="{x:Bind KeyAuth.IsNotBusy, Mode=OneWay}" />
+                            <Button Grid.Column="2" Content="Sign Out" Style="{StaticResource DangerButtonStyle}"
+                                    VerticalAlignment="Bottom" Click="KeyAuthSignOut_Click" AutomationProperties.Name="Sign out of KeyAuth" />
+                        </Grid>
+                        <TextBlock x:Name="UpgradeKeyStatus" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource PanelStyle}" Padding="16">
+                    <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                        <Border Background="{StaticResource BgInputBrush}" BorderBrush="{StaticResource BorderSubtleBrush}"
+                                BorderThickness="1" CornerRadius="{StaticResource ControlCornerRadius}" Padding="14,10"
+                                VerticalAlignment="Center" AutomationProperties.Name="Amber brand banner">
+                            <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                                <Image Source="ms-appx:///Assets/AetherIcon.png" Height="32" Width="32" Stretch="Uniform"
+                                       VerticalAlignment="Center" AutomationProperties.Name="Amber icon" />
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="Amber" FontFamily="{StaticResource DisplayFont}" FontSize="19" FontWeight="Bold"
+                                               CharacterSpacing="-15" Foreground="{StaticResource TextPrimaryBrush}" LineHeight="22" />
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="AGENTIC OPTIMIZER" FontFamily="{StaticResource UiFont}" FontSize="9.5" FontWeight="SemiBold"
+                                                   CharacterSpacing="180" Foreground="{StaticResource TextMutedBrush}" />
+                                        <Border Width="28" Height="2" CornerRadius="1" HorizontalAlignment="Left"
+                                                Background="{StaticResource AccentPrimaryBrush}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center" Spacing="2">
+                            <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{StaticResource TextPrimaryBrush}">
+                                <Run Text="v1.4.2 · " /><Run Text="by " Foreground="{StaticResource TextMutedBrush}" /><Run Text="kaiser" Foreground="{StaticResource AccentPrimaryBrush}" FontWeight="SemiBold" />
+                            </TextBlock>
+                            <TextBlock Text="Windows Agentic Optimizer" Style="{StaticResource CaptionTextStyle}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

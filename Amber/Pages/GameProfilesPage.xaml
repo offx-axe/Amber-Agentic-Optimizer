@@ -1,0 +1,204 @@
+<Page
+    x:Class="Aether.Pages.GameProfilesPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Aether"
+    xmlns:models="using:Aether.Models"
+    xmlns:ctl="using:Aether.Controls"
+    Background="Transparent" Loaded="Page_Loaded">
+    <Grid Padding="24,16,24,24" RowSpacing="16">
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <VisualState x:Name="WideState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="1040" />
+                    </VisualState.StateTriggers>
+                </VisualState>
+                <VisualState x:Name="NarrowState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="DetailCol.Width" Value="0" />
+                        <Setter Target="ListRowDef.Height" Value="220" />
+                        <Setter Target="DetailRowDef.Height" Value="*" />
+                        <Setter Target="DetailCard.(Grid.Row)" Value="1" />
+                        <Setter Target="DetailCard.(Grid.Column)" Value="0" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Spacing="2">
+            <TextBlock Text="Game Profiles" Style="{StaticResource PageTitleStyle}" AutomationProperties.HeadingLevel="Level1" />
+            <TextBlock Text="{x:Bind Safety.ModeText, Mode=OneWay}" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <ctl:WrapPanel Grid.Row="1" HorizontalSpacing="8" VerticalSpacing="8">
+            <AutoSuggestBox x:Name="Search" PlaceholderText="Search games... (Ctrl+F)" MinWidth="200" Width="230"
+                            AutomationProperties.Name="Search game profiles" TextChanged="Search_TextChanged">
+                <AutoSuggestBox.KeyboardAccelerators>
+                    <KeyboardAccelerator Modifiers="Control" Key="F" Invoked="FocusSearch_Invoked" />
+                </AutoSuggestBox.KeyboardAccelerators>
+            </AutoSuggestBox>
+            <ComboBox x:Name="SortCombo" SelectedIndex="0" MinWidth="136" SelectionChanged="Sort_Changed" AutomationProperties.Name="Sort game profiles">
+                <x:String>Sort: Name</x:String><x:String>Sort: Status</x:String>
+            </ComboBox>
+            <Button Content="Add Game (.exe)" Style="{StaticResource SecondaryButtonStyle}" Click="AddGame_Click" />
+            <Button Content="Rescan Library" Style="{StaticResource SecondaryButtonStyle}" IsEnabled="{x:Bind IsNotBusy, Mode=OneWay}" Click="Rescan_Click"
+                    ToolTipService.ToolTip="Rescan Steam, Epic, Riot, and custom executables (F5)">
+                <Button.KeyboardAccelerators><KeyboardAccelerator Key="F5" /></Button.KeyboardAccelerators>
+            </Button>
+            <Button Content="Scan with AI" Style="{StaticResource PrimaryButtonStyle}" Click="Scan_Click" />
+            <ProgressRing Width="18" Height="18" IsActive="{x:Bind IsBusy, Mode=OneWay}"
+                          Visibility="{x:Bind local:UI.Vis(IsBusy), Mode=OneWay}" VerticalAlignment="Center" />
+        </ctl:WrapPanel>
+
+        <Grid Grid.Row="2" ColumnSpacing="16" RowSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="320" />
+                <ColumnDefinition x:Name="DetailCol" Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition x:Name="ListRowDef" Height="*" />
+                <RowDefinition x:Name="DetailRowDef" Height="0" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource PanelStyle}">
+                <Grid>
+                    <ListView x:Name="List" ItemsSource="{x:Bind Items}" SelectionMode="Single" SelectionChanged="List_SelectionChanged"
+                              ItemContainerStyle="{StaticResource MasterItemStyle}" AutomationProperties.Name="Detected games list">
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="models:GameProfile">
+                                <Grid MinHeight="60" ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                    <Border Width="32" Height="32" CornerRadius="{StaticResource BadgeCornerRadius}" Background="{StaticResource BgInputBrush}"
+                                            BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" VerticalAlignment="Center">
+                                        <FontIcon Glyph="{x:Bind Glyph}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                                        <TextBlock Text="{x:Bind Name}" Style="{StaticResource BodyTextStyle}" TextTrimming="CharacterEllipsis"
+                                                   ToolTipService.ToolTip="{x:Bind Name}" />
+                                        <TextBlock Text="{x:Bind Studio}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <Border Grid.Column="2" CornerRadius="{StaticResource BadgeCornerRadius}" Padding="6,2" VerticalAlignment="Center"
+                                            Background="{x:Bind local:UI.GameStateBg(State), Mode=OneWay}">
+                                        <TextBlock Text="{x:Bind StateText, Mode=OneWay}" Style="{StaticResource MonoBadgeStyle}"
+                                                   Foreground="{x:Bind local:UI.GameStateFg(State), Mode=OneWay}" />
+                                    </Border>
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                    <StackPanel MinHeight="160" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="16"
+                                Visibility="{x:Bind local:UI.Vis(IsListEmpty), Mode=OneWay}">
+                        <FontIcon Glyph="&#xE7FC;" FontSize="24" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" />
+                        <TextBlock Text="No games match the current search." Style="{StaticResource BodyTextStyle}"
+                                   Foreground="{StaticResource TextSecondaryBrush}" TextAlignment="Center" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Border x:Name="DetailCard" Grid.Row="0" Grid.Column="1" Style="{StaticResource PanelStyle}">
+                <Grid>
+                    <StackPanel MinHeight="180" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{x:Bind local:UI.VisNot(HasSelection), Mode=OneWay}">
+                        <FontIcon Glyph="&#xE7FC;" FontSize="24" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" />
+                        <TextBlock Text="Select a game to configure and optimize." Style="{StaticResource BodyTextStyle}" Foreground="{StaticResource TextSecondaryBrush}" />
+                    </StackPanel>
+                    <ScrollViewer Visibility="{x:Bind local:UI.Vis(HasSelection), Mode=OneWay}">
+                        <StackPanel>
+                            <Border Padding="20,16" Background="#9909090D" CornerRadius="8,8,0,0" BorderBrush="#14FFFFFF" BorderThickness="0,0,0,1">
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="{x:Bind Selected.Name, Mode=OneWay}" FontSize="18" FontWeight="SemiBold"
+                                                   Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                                        <TextBlock Text="{x:Bind Selected.Engine, Mode=OneWay}" FontFamily="{StaticResource MonoFont}" FontSize="12"
+                                                   Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Border Grid.Column="1" VerticalAlignment="Center" Padding="8,3" CornerRadius="{StaticResource BadgeCornerRadius}"
+                                            Background="{x:Bind local:UI.AntiCheatBg(Selected.AntiCheat), Mode=OneWay}">
+                                        <TextBlock Text="{x:Bind AntiCheatBadge, Mode=OneWay}" Style="{StaticResource MonoBadgeStyle}"
+                                                   Foreground="{x:Bind local:UI.AntiCheatFg(Selected.AntiCheat), Mode=OneWay}" />
+                                    </Border>
+                                </Grid>
+                            </Border>
+
+                            <Grid Margin="20,12,20,0" ColumnSpacing="8">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <Border Padding="10,8" Background="{StaticResource BgInputBrush}" BorderBrush="{StaticResource BorderSubtleBrush}"
+                                        BorderThickness="1" CornerRadius="{StaticResource BadgeCornerRadius}"
+                                        ToolTipService.ToolTip="{x:Bind LocationDisplay, Mode=OneWay}">
+                                    <TextBlock Text="{x:Bind LocationDisplay, Mode=OneWay}" Style="{StaticResource MonoDataStyle}"
+                                               Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" IsTextSelectionEnabled="True" />
+                                </Border>
+                                <Button Grid.Column="1" Content="Browse .exe" Style="{StaticResource SecondaryButtonStyle}" Click="BrowseExe_Click" />
+                            </Grid>
+
+                            <Border Margin="20,12,20,0" Padding="12" Background="{StaticResource BgElevatedBrush}"
+                                    BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="{StaticResource BadgeCornerRadius}">
+                                <TextBlock Text="{x:Bind Selected.Guidance, Mode=OneWay}" Style="{StaticResource BodyTextStyle}" TextWrapping="Wrap" />
+                            </Border>
+
+                            <ctl:WrapPanel Margin="20,12,20,0" HorizontalSpacing="8" VerticalSpacing="8">
+                                <Button Content="Apply Profile" Style="{StaticResource PrimaryButtonStyle}" IsEnabled="{x:Bind IsNotBusy, Mode=OneWay}" Click="Apply_Click" />
+                                <Button Content="AI Auto-Tune" Style="{StaticResource SecondaryButtonStyle}" IsEnabled="{x:Bind IsNotBusy, Mode=OneWay}" Click="AutoTune_Click" />
+                                <Button Content="Reset" Style="{StaticResource SecondaryButtonStyle}" IsEnabled="{x:Bind IsNotBusy, Mode=OneWay}" Click="Reset_Click" />
+                                <Button Content="Clear Shader Cache" Style="{StaticResource DangerButtonStyle}" IsEnabled="{x:Bind IsNotBusy, Mode=OneWay}"
+                                        ToolTipService.ToolTip="Clears global DirectX, NVIDIA, and AMD shader caches" Click="ClearCache_Click" />
+                                <Button Content="Remove Custom" Style="{StaticResource DangerButtonStyle}"
+                                        Visibility="{x:Bind local:UI.Vis(IsCustomSelected), Mode=OneWay}" Click="RemoveCustom_Click" />
+                            </ctl:WrapPanel>
+
+                            <TextBlock Text="WINDOWS &amp; DRIVER SETTINGS (APPLIED BY APPLY PROFILE)" Style="{StaticResource MicroLabelStyle}" Margin="20,18,20,8" TextWrapping="Wrap" />
+                            <ctl:WrapPanel Margin="20,0,20,8" HorizontalSpacing="14" VerticalSpacing="12">
+                                <ComboBox x:Name="PriorityCombo" Header="CPU Priority" MinWidth="170" SelectedIndex="0" SelectionChanged="Setting_Changed"
+                                          AutomationProperties.Name="CPU process priority">
+                                    <x:String>Normal</x:String><x:String>Above Normal</x:String><x:String>High</x:String>
+                                </ComboBox>
+                                <ComboBox x:Name="PowerPlanCombo" Header="Power Plan" MinWidth="170" SelectedIndex="0" SelectionChanged="Setting_Changed"
+                                          AutomationProperties.Name="Windows power plan override">
+                                    <x:String>Current plan</x:String><x:String>High performance</x:String>
+                                </ComboBox>
+                            </ctl:WrapPanel>
+                            <ctl:WrapPanel Margin="20,0,20,4" HorizontalSpacing="18" VerticalSpacing="6">
+                                <CheckBox x:Name="FullscreenCheck" Content="Disable Fullscreen Optimizations" IsChecked="True" Checked="Check_Changed" Unchecked="Check_Changed" />
+                                <CheckBox x:Name="AdminCheck" Content="Run as Administrator" Checked="Check_Changed" Unchecked="Check_Changed" />
+                            </ctl:WrapPanel>
+
+                            <TextBlock Text="SAVED PROFILE PREFERENCES (REFERENCE METADATA FOR AI &amp; PRESETS)" Style="{StaticResource MicroLabelStyle}" Margin="20,14,20,8" TextWrapping="Wrap" />
+                            <ctl:WrapPanel Margin="20,0,20,20" HorizontalSpacing="12" VerticalSpacing="12">
+                                <ComboBox x:Name="RenderCombo" Header="Rendering API" MinWidth="148" SelectedIndex="0" SelectionChanged="Setting_Changed"
+                                          AutomationProperties.Name="Rendering API preference">
+                                    <x:String>DirectX 11</x:String><x:String>DirectX 12</x:String><x:String>Vulkan</x:String>
+                                </ComboBox>
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Target Resolution" Style="{StaticResource CaptionTextStyle}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <NumberBox x:Name="WidthBox" Value="1920" Minimum="640" Maximum="7680" Width="80" SpinButtonPlacementMode="Hidden"
+                                                   AutomationProperties.Name="Target width in pixels" ValueChanged="Number_Changed" />
+                                        <TextBlock Text="x" VerticalAlignment="Center" Style="{StaticResource CaptionTextStyle}" />
+                                        <NumberBox x:Name="HeightBox" Value="1080" Minimum="480" Maximum="4320" Width="80" SpinButtonPlacementMode="Hidden"
+                                                   AutomationProperties.Name="Target height in pixels" ValueChanged="Number_Changed" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <NumberBox x:Name="FpsBox" Header="Target FPS (0 = uncapped)" Value="0" Minimum="0" Maximum="1000" MinWidth="156"
+                                           SpinButtonPlacementMode="Hidden" ValueChanged="Number_Changed" />
+                                <ComboBox x:Name="ReflexCombo" Header="Reflex / Low Latency" MinWidth="148" SelectedIndex="0" SelectionChanged="Setting_Changed"
+                                          AutomationProperties.Name="Reflex low latency preference">
+                                    <x:String>On</x:String><x:String>On + Boost</x:String><x:String>Off</x:String>
+                                </ComboBox>
+                            </ctl:WrapPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Page>

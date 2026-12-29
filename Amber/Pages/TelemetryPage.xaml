@@ -1,0 +1,220 @@
+<Page
+    x:Class="Aether.Pages.TelemetryPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Aether"
+    xmlns:models="using:Aether.Models"
+    xmlns:ctl="using:Aether.Controls"
+    Background="Transparent" Loaded="Page_Loaded" Unloaded="Page_Unloaded">
+    <Page.Resources>
+        <DataTemplate x:Key="CoreRowTemplate" x:DataType="models:CoreRow">
+            <Border BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="0,6">
+                <Grid MinHeight="22" ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="58" />
+                        <ColumnDefinition Width="*" MinWidth="72" />
+                        <ColumnDefinition Width="46" />
+                        <ColumnDefinition Width="74" />
+                        <ColumnDefinition Width="50" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{x:Bind Name}" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                               Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                    <ctl:TickBar Grid.Column="1" Value="{x:Bind Percent, Mode=OneWay}" VerticalAlignment="Center"
+                                 AutomationProperties.Name="{x:Bind Name}" />
+                    <TextBlock Grid.Column="2" Text="{x:Bind PercentText, Mode=OneWay}" Style="{StaticResource MonoDataStyle}"
+                               HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="3" Text="{x:Bind ClockText, Mode=OneWay}" Style="{StaticResource MonoDataStyle}"
+                               Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="4" Text="{x:Bind TempText, Mode=OneWay}" Style="{StaticResource MonoDataStyle}"
+                               Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </Page.Resources>
+
+    <Grid>
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <VisualState x:Name="WideState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="1040" />
+                    </VisualState.StateTriggers>
+                </VisualState>
+                <VisualState x:Name="NarrowState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="SummaryCol2.Width" Value="0" />
+                        <Setter Target="DiskSummaryCard.(Grid.Row)" Value="1" />
+                        <Setter Target="DiskSummaryCard.(Grid.Column)" Value="0" />
+                        <Setter Target="DiskSummaryCard.(Grid.ColumnSpan)" Value="2" />
+                        <Setter Target="SensorCol1.Width" Value="0" />
+                        <Setter Target="SensorsRightCard.(Grid.Row)" Value="1" />
+                        <Setter Target="SensorsRightCard.(Grid.Column)" Value="0" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <Grid Padding="24,16,24,24" RowSpacing="20">
+
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <Grid Grid.Row="0" ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="2">
+                    <TextBlock Text="System Telemetry" Style="{StaticResource PageTitleStyle}" AutomationProperties.HeadingLevel="Level1" />
+                    <TextBlock Text="{x:Bind HeaderSubtitle, Mode=OneWay}" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <ToggleButton x:Name="PauseToggle" Style="{StaticResource SegmentedToggleStyle}" MinHeight="32" Height="32"
+                                  IsChecked="{x:Bind IsPaused, Mode=TwoWay}" Click="Pause_Click"
+                                  ToolTipService.ToolTip="Pause or resume 1.5s live sensor polling"
+                                  AutomationProperties.Name="Pause live telemetry polling">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="{x:Bind PauseGlyph, Mode=OneWay}" FontSize="12" />
+                            <TextBlock Text="{x:Bind PauseLabel, Mode=OneWay}" />
+                        </StackPanel>
+                    </ToggleButton>
+                    <Button Height="32" Style="{StaticResource SecondaryButtonStyle}" Click="Refresh_Click"
+                            ToolTipService.ToolTip="Sample sensors now (F5)" AutomationProperties.Name="Refresh sensors">
+                        <Button.KeyboardAccelerators>
+                            <KeyboardAccelerator Key="F5" />
+                        </Button.KeyboardAccelerators>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE72C;" FontSize="12" />
+                            <TextBlock Text="Refresh" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- Summary strip -->
+            <Grid Grid.Row="1" ColumnSpacing="12" RowSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition x:Name="SummaryCol2" Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource PanelStyle}" Padding="16,14">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="CPU Package" Style="{StaticResource CaptionTextStyle}" />
+                        <TextBlock Text="{x:Bind CpuText, Mode=OneWay}" Style="{StaticResource MonoValueLargeStyle}" />
+                        <TextBlock Text="{x:Bind CpuDetailText, Mode=OneWay}" Style="{StaticResource MonoDataStyle}"
+                                   Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis"
+                                   ToolTipService.ToolTip="{x:Bind CpuDetailText, Mode=OneWay}" />
+                        <ProgressBar Height="3" MinHeight="3" Maximum="100" Value="{x:Bind CpuValue, Mode=OneWay}"
+                                     AutomationProperties.Name="CPU package load" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource PanelStyle}" Padding="16,14">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="GPU Core" Style="{StaticResource CaptionTextStyle}" />
+                        <TextBlock Text="{x:Bind GpuText, Mode=OneWay}" Style="{StaticResource MonoValueLargeStyle}" />
+                        <TextBlock Text="{x:Bind GpuDetailText, Mode=OneWay}" Style="{StaticResource MonoDataStyle}"
+                                   Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis"
+                                   ToolTipService.ToolTip="{x:Bind GpuDetailText, Mode=OneWay}" />
+                        <ProgressBar Height="3" MinHeight="3" Maximum="100" Value="{x:Bind GpuValue, Mode=OneWay}"
+                                     AutomationProperties.Name="GPU core load" />
+                    </StackPanel>
+                </Border>
+                <Border x:Name="DiskSummaryCard" Grid.Row="0" Grid.Column="2" Style="{StaticResource PanelStyle}" Padding="16,14">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="System Drive" Style="{StaticResource CaptionTextStyle}" />
+                        <TextBlock Text="{x:Bind DiskText, Mode=OneWay}" Style="{StaticResource MonoValueLargeStyle}" />
+                        <TextBlock Text="{x:Bind DiskDetailText, Mode=OneWay}" Style="{StaticResource MonoDataStyle}"
+                                   Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis"
+                                   ToolTipService.ToolTip="{x:Bind DiskDetailText, Mode=OneWay}" />
+                        <ProgressBar Height="3" MinHeight="3" Maximum="100" Value="{x:Bind DiskValue, Mode=OneWay}"
+                                     AutomationProperties.Name="System drive capacity" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Per-core + GPU/Drive detail -->
+            <Grid Grid.Row="2" ColumnSpacing="16" RowSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.15*" />
+                    <ColumnDefinition x:Name="SensorCol1" Width="1.1*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource PanelStyle}" Padding="16">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Per-Core CPU Load, Clock &amp; Temp" Style="{StaticResource SectionHeaderStyle}" AutomationProperties.HeadingLevel="Level2" />
+                        <Grid ColumnSpacing="10" Padding="0,2,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="58" />
+                                <ColumnDefinition Width="*" MinWidth="72" />
+                                <ColumnDefinition Width="46" />
+                                <ColumnDefinition Width="74" />
+                                <ColumnDefinition Width="50" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="CORE" Style="{StaticResource MicroLabelStyle}" />
+                            <TextBlock Grid.Column="1" Text="UTILIZATION" Style="{StaticResource MicroLabelStyle}" />
+                            <TextBlock Grid.Column="2" Text="LOAD" Style="{StaticResource MicroLabelStyle}" HorizontalAlignment="Right" />
+                            <TextBlock Grid.Column="3" Text="CLOCK" Style="{StaticResource MicroLabelStyle}" HorizontalAlignment="Right" />
+                            <TextBlock Grid.Column="4" Text="TEMP" Style="{StaticResource MicroLabelStyle}" HorizontalAlignment="Right" />
+                        </Grid>
+                        <StackPanel Margin="0,-1,0,0">
+                            <ItemsRepeater ItemsSource="{x:Bind Cores}" ItemTemplate="{StaticResource CoreRowTemplate}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border x:Name="SensorsRightCard" Grid.Row="0" Grid.Column="1" Style="{StaticResource PanelStyle}" Padding="16">
+                    <StackPanel Spacing="14">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="GPU &amp; Drive Sensors" Style="{StaticResource SectionHeaderStyle}" AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{x:Bind GpuNameText, Mode=OneWay}" Style="{StaticResource MonoDataStyle}"
+                                       Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Right"
+                                       TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind GpuNameText, Mode=OneWay}" VerticalAlignment="Center" />
+                        </Grid>
+
+                        <Grid ColumnSpacing="16" RowSpacing="14">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                            <StackPanel Spacing="4"><TextBlock Text="GPU TEMP / HOTSPOT" Style="{StaticResource MicroLabelStyle}" /><TextBlock Text="{x:Bind GpuTempText, Mode=OneWay}" Style="{StaticResource MonoDataStyle}" TextWrapping="Wrap" /></StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="4"><TextBlock Text="CORE / MEM CLOCK" Style="{StaticResource MicroLabelStyle}" /><TextBlock Text="{x:Bind GpuClockText, Mode=OneWay}" Style="{StaticResource MonoDataStyle}" TextWrapping="Wrap" /></StackPanel>
+                            <StackPanel Grid.Row="1" Spacing="4"><TextBlock Text="FAN SPEED" Style="{StaticResource MicroLabelStyle}" /><TextBlock Text="{x:Bind GpuFanText, Mode=OneWay}" Style="{StaticResource MonoDataStyle}" TextWrapping="Wrap" /></StackPanel>
+                            <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4"><TextBlock Text="GPU POWER" Style="{StaticResource MicroLabelStyle}" /><TextBlock Text="{x:Bind GpuPowerText, Mode=OneWay}" Style="{StaticResource MonoDataStyle}" TextWrapping="Wrap" /></StackPanel>
+                            <StackPanel Grid.Row="2" Spacing="4"><TextBlock Text="VRAM USAGE" Style="{StaticResource MicroLabelStyle}" /><TextBlock Text="{x:Bind GpuVramText, Mode=OneWay}" Style="{StaticResource MonoDataStyle}" TextWrapping="Wrap" /></StackPanel>
+                            <StackPanel Grid.Row="2" Grid.Column="1" Spacing="4"><TextBlock Text="SYSTEM DRIVE SMART" Style="{StaticResource MicroLabelStyle}" /><TextBlock Text="{x:Bind DriveSmartText, Mode=OneWay}" Style="{StaticResource MonoDataStyle}" TextWrapping="Wrap" /></StackPanel>
+                        </Grid>
+
+                        <InfoBar Severity="Informational" IsClosable="False"
+                                 IsOpen="{x:Bind ShowElevationHint, Mode=OneWay}"
+                                 Message="CPU package temperature and per-core thermal sensors require Administrator access on Windows.">
+                            <InfoBar.ActionButton>
+                                <Button Content="Run as Admin" Style="{StaticResource SecondaryButtonStyle}" Click="Elevate_Click" />
+                            </InfoBar.ActionButton>
+                        </InfoBar>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </ScrollViewer>
+</Grid>
+</Page>

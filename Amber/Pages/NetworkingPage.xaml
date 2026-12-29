@@ -1,0 +1,204 @@
+<Page
+    x:Class="Aether.Pages.NetworkingPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Aether"
+    xmlns:models="using:Aether.Models"
+    xmlns:ctl="using:Aether.Controls"
+    Background="Transparent" Loaded="Page_Loaded" Unloaded="Page_Unloaded">
+    <Grid>
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <VisualState x:Name="WideState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="1040" />
+                    </VisualState.StateTriggers>
+                </VisualState>
+                <VisualState x:Name="NarrowState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="TweaksCol.Width" Value="0" />
+                        <Setter Target="TweaksCard.(Grid.Row)" Value="1" />
+                        <Setter Target="TweaksCard.(Grid.Column)" Value="0" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Padding="24,16,24,24" Spacing="20">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="Networking" Style="{StaticResource PageTitleStyle}" AutomationProperties.HeadingLevel="Level1" />
+                    <TextBlock Text="{x:Bind Safety.ModeText, Mode=OneWay}" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" />
+                </StackPanel>
+
+                <Border Style="{StaticResource PanelStyle}" Padding="16">
+                    <StackPanel Spacing="10">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="Ping and Jitter (1.1.1.1)" Style="{StaticResource SectionHeaderStyle}" AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{x:Bind StatsText, Mode=OneWay}" Style="{StaticResource MonoDataStyle}"
+                                       Foreground="{x:Bind StatsBrush, Mode=OneWay}" VerticalAlignment="Center" />
+                        </Grid>
+                        <Grid Height="156">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                            <Grid Margin="0,0,10,0">
+                                <TextBlock Text="{x:Bind ChartMaxText, Mode=OneWay}" FontFamily="{StaticResource MonoFont}" FontSize="10"
+                                           Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Top" />
+                                <TextBlock Text="0 ms" FontFamily="{StaticResource MonoFont}" FontSize="10"
+                                           Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Bottom" />
+                            </Grid>
+                            <Border Grid.Column="1" Background="#D907070A" BorderBrush="#14FFFFFF"
+                                    BorderThickness="1" CornerRadius="{StaticResource BadgeCornerRadius}" Padding="8">
+                                <Grid x:Name="ChartHost" SizeChanged="ChartHost_SizeChanged">
+                                    <Border Height="1" Background="#14FFFFFF" VerticalAlignment="Center" IsHitTestVisible="False" />
+                                    <Polygon x:Name="ChartFill" Fill="{StaticResource ChartAreaFillBrush}" IsHitTestVisible="False" />
+                                    <Polyline x:Name="Chart" Stroke="{StaticResource AccentPrimaryBrush}" StrokeThickness="1.75"
+                                              StrokeLineJoin="Round" AutomationProperties.Name="Real-time 1.1.1.1 latency chart" />
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Grid ColumnSpacing="16" RowSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition x:Name="TweaksCol" Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource PanelStyle}">
+                        <StackPanel>
+                            <Grid Padding="16,14" ColumnSpacing="10">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="DNS Benchmark (ping latency)" Style="{StaticResource SectionHeaderStyle}" AutomationProperties.HeadingLevel="Level2"
+                                           TextWrapping="Wrap" VerticalAlignment="Center" />
+                                <ctl:WrapPanel Grid.Column="1" HorizontalSpacing="8" VerticalSpacing="6">
+                                    <ProgressRing Width="16" Height="16" IsActive="{x:Bind IsBenchmarking, Mode=OneWay}"
+                                                  Visibility="{x:Bind local:UI.Vis(IsBenchmarking), Mode=OneWay}" VerticalAlignment="Center" />
+                                    <Button Content="Reset DHCP" Style="{StaticResource SecondaryButtonStyle}" Click="ResetDns_Click" />
+                                    <Button Content="Re-test" Style="{StaticResource SecondaryButtonStyle}" IsEnabled="{x:Bind IsNotBenchmarking, Mode=OneWay}" Click="Retest_Click" />
+                                </ctl:WrapPanel>
+                            </Grid>
+                            <ItemsRepeater ItemsSource="{x:Bind Dns}">
+                                <ItemsRepeater.ItemTemplate>
+                                    <DataTemplate x:DataType="models:DnsEntry">
+                                        <Grid Padding="16,12" ColumnSpacing="12" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,0">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                            <StackPanel Spacing="2">
+                                                <TextBlock Text="{x:Bind Name}" Style="{StaticResource BodyTextStyle}" FontWeight="SemiBold" />
+                                                <TextBlock Text="{x:Bind Ip}" Style="{StaticResource MonoDataStyle}" Foreground="{StaticResource TextSecondaryBrush}" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Text="{x:Bind Latency, Mode=OneWay}" Style="{StaticResource MonoDataStyle}" VerticalAlignment="Center" />
+                                            <Button Grid.Column="2" Content="Apply" Tag="{x:Bind}" Style="{StaticResource SecondaryButtonStyle}"
+                                                    AutomationProperties.Name="{x:Bind Name}" Click="ApplyDns_Click" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsRepeater.ItemTemplate>
+                            </ItemsRepeater>
+                        </StackPanel>
+                    </Border>
+
+                    <Border x:Name="TweaksCard" Grid.Row="0" Grid.Column="1" Style="{StaticResource PanelStyle}">
+                        <StackPanel>
+                            <Grid Padding="16,14" ColumnSpacing="10">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="TCP/IP and Adapter Tweaks" Style="{StaticResource SectionHeaderStyle}" AutomationProperties.HeadingLevel="Level2"
+                                           TextWrapping="Wrap" VerticalAlignment="Center" />
+                                <Button Grid.Column="1" Content="Flush DNS" Style="{StaticResource SecondaryButtonStyle}" Click="FlushDns_Click" />
+                            </Grid>
+
+                            <Grid Padding="16,12" ColumnSpacing="12" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="Disable Nagle's Algorithm" Style="{StaticResource BodyTextStyle}" />
+                                    <TextBlock Text="Sets TcpAckFrequency=1 &amp; TCPNoDelay=1 on active adapters" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" x:Name="NagleSwitch" Tag="nagle" Toggled="Tweak_Toggled" MinWidth="0" OnContent="" OffContent=""
+                                              VerticalAlignment="Center" AutomationProperties.Name="Disable Nagle's Algorithm" />
+                            </Grid>
+                            <Grid Padding="16,12" ColumnSpacing="12" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="Disable Interrupt Moderation" Style="{StaticResource BodyTextStyle}" />
+                                    <TextBlock Text="Reduces NIC packet batching latency (hardware dependent)" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" x:Name="InterruptSwitch" Tag="interrupt" Toggled="Tweak_Toggled" MinWidth="0" OnContent="" OffContent=""
+                                              VerticalAlignment="Center" AutomationProperties.Name="Disable Interrupt Moderation" />
+                            </Grid>
+                            <Grid Padding="16,12" ColumnSpacing="12" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="DNS Cache Tuning" Style="{StaticResource BodyTextStyle}" />
+                                    <TextBlock Text="24h positive TTL &amp; zero negative failure caching" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" x:Name="DnsCacheSwitch" Tag="dnscache" Toggled="Tweak_Toggled" MinWidth="0" OnContent="" OffContent=""
+                                              VerticalAlignment="Center" AutomationProperties.Name="DNS Cache Tuning" />
+                            </Grid>
+                            <Grid Padding="16,12" ColumnSpacing="12" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="QoS Gaming Priority" Style="{StaticResource BodyTextStyle}" />
+                                    <TextBlock Text="Removes multimedia throttling &amp; prioritizes game traffic" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" x:Name="QosSwitch" Tag="qos" Toggled="Tweak_Toggled" MinWidth="0" OnContent="" OffContent=""
+                                              VerticalAlignment="Center" AutomationProperties.Name="QoS Gaming Priority" />
+                            </Grid>
+                            <Grid Padding="16,12" ColumnSpacing="12" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="Remove QoS 20% Reserve" Style="{StaticResource BodyTextStyle}" />
+                                    <TextBlock Text="Sets Psched NonBestEffortLimit=0 so QoS does not cap non-prioritized bandwidth" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" x:Name="QosReserveSwitch" Tag="qos_bw" Toggled="Tweak_Toggled" MinWidth="0" OnContent="" OffContent=""
+                                              VerticalAlignment="Center" AutomationProperties.Name="Remove QoS 20% Reserve" />
+                            </Grid>
+                            <Grid Padding="16,12" ColumnSpacing="12" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="MMCSS Low Latency Profile" Style="{StaticResource BodyTextStyle}" />
+                                    <TextBlock Text="Configures high-priority MMCSS Tasks\\Low Latency for real-time audio &amp; game threads" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" x:Name="LowLatencySwitch" Tag="low_latency" Toggled="Tweak_Toggled" MinWidth="0" OnContent="" OffContent=""
+                                              VerticalAlignment="Center" AutomationProperties.Name="MMCSS Low Latency Profile" />
+                            </Grid>
+                            <Grid Padding="16,12" ColumnSpacing="12" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="Disable SMB Throttling" Style="{StaticResource BodyTextStyle}" />
+                                    <TextBlock Text="Sets LanmanWorkstation DisableBandwidthThrottling=1 for higher-latency SMB transfers" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" x:Name="SmbSwitch" Tag="smb_throttle" Toggled="Tweak_Toggled" MinWidth="0" OnContent="" OffContent=""
+                                              VerticalAlignment="Center" AutomationProperties.Name="Disable SMB Throttling" />
+                            </Grid>
+                            <Grid Padding="16,12" ColumnSpacing="12" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="TCP Stack &amp; Disable RSC" Style="{StaticResource BodyTextStyle}" />
+                                    <TextBlock Text="Normalizes TCP autotuning, turns off ECN/Timestamps, enables RSS, and disables NIC Receive Segment Coalescing" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" x:Name="TcpRscSwitch" Tag="tcp_rsc" Toggled="Tweak_Toggled" MinWidth="0" OnContent="" OffContent=""
+                                              VerticalAlignment="Center" AutomationProperties.Name="TCP Stack and Disable RSC" />
+                            </Grid>
+                            <Grid Padding="16,12" ColumnSpacing="12" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="Disable NIC Energy Saving &amp; Flow Control" Style="{StaticResource BodyTextStyle}" />
+                                    <TextBlock Text="Turns off Energy-Efficient Ethernet (*EEE), Flow Control, and adapter sleep-on-disconnect power states" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" x:Name="NicPowerSwitch" Tag="nic_eee" Toggled="Tweak_Toggled" MinWidth="0" OnContent="" OffContent=""
+                                              VerticalAlignment="Center" AutomationProperties.Name="Disable NIC Energy Saving" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

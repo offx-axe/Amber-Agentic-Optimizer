@@ -1,0 +1,124 @@
+<Page
+    x:Class="Aether.Pages.RestorePointsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Aether"
+    xmlns:models="using:Aether.Models"
+    xmlns:ctl="using:Aether.Controls"
+    Background="Transparent" Loaded="Page_Loaded" Unloaded="Page_Unloaded">
+    <Grid Padding="24,16,24,24" RowSpacing="16">
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <VisualState x:Name="WideState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="1040" />
+                    </VisualState.StateTriggers>
+                </VisualState>
+                <VisualState x:Name="NarrowState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="DetailCol.Width" Value="0" />
+                        <Setter Target="ListRowDef.Height" Value="220" />
+                        <Setter Target="DetailRowDef.Height" Value="*" />
+                        <Setter Target="DetailPanel.(Grid.Row)" Value="1" />
+                        <Setter Target="DetailPanel.(Grid.Column)" Value="0" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Spacing="2">
+                <TextBlock Text="Restore Points" Style="{StaticResource PageTitleStyle}" AutomationProperties.HeadingLevel="Level1" />
+                <TextBlock Text="Windows restore points and session change rollback." Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" />
+            </StackPanel>
+            <ctl:WrapPanel Grid.Column="1" HorizontalSpacing="8" VerticalSpacing="8" VerticalAlignment="Center">
+                <ProgressRing Width="16" Height="16" IsActive="{x:Bind IsBusy, Mode=OneWay}"
+                              Visibility="{x:Bind local:UI.Vis(IsBusy), Mode=OneWay}" VerticalAlignment="Center" />
+                <Button Content="Refresh" Style="{StaticResource SecondaryButtonStyle}" IsEnabled="{x:Bind IsNotBusy, Mode=OneWay}" Click="Refresh_Click"
+                        ToolTipService.ToolTip="Reload Windows restore points (F5)">
+                    <Button.KeyboardAccelerators><KeyboardAccelerator Key="F5" /></Button.KeyboardAccelerators>
+                </Button>
+                <Button Content="Create Restore Point" Style="{StaticResource PrimaryButtonStyle}" IsEnabled="{x:Bind IsNotBusy, Mode=OneWay}" Click="Create_Click" />
+            </ctl:WrapPanel>
+        </Grid>
+
+        <InfoBar Grid.Row="1" Severity="Error" IsClosable="True"
+                 IsOpen="{x:Bind HasError, Mode=TwoWay}"
+                 Title="{x:Bind ErrorTitle, Mode=OneWay}"
+                 Message="{x:Bind ErrorDetail, Mode=OneWay}">
+            <InfoBar.ActionButton>
+                <Button Content="Retry" Style="{StaticResource SecondaryButtonStyle}" Click="Refresh_Click" />
+            </InfoBar.ActionButton>
+        </InfoBar>
+
+        <Grid Grid.Row="2" ColumnSpacing="16" RowSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="320" />
+                <ColumnDefinition x:Name="DetailCol" Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition x:Name="ListRowDef" Height="*" />
+                <RowDefinition x:Name="DetailRowDef" Height="0" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource PanelStyle}">
+                <Grid>
+                    <ListView x:Name="List" ItemsSource="{x:Bind Items}" SelectionMode="Single" SelectionChanged="List_SelectionChanged"
+                              ItemContainerStyle="{StaticResource MasterItemStyle}" AutomationProperties.Name="Windows restore points list">
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="models:RestoreItem">
+                                <StackPanel MinHeight="52" VerticalAlignment="Center" Spacing="2" Padding="0,6">
+                                    <TextBlock Text="{x:Bind Description}" Style="{StaticResource BodyTextStyle}" TextTrimming="CharacterEllipsis"
+                                               ToolTipService.ToolTip="{x:Bind Description}" />
+                                    <TextBlock Text="{x:Bind Time}" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                                               Foreground="{StaticResource TextSecondaryBrush}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                    <StackPanel MinHeight="180" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="16"
+                                Visibility="{x:Bind local:UI.Vis(IsEmpty), Mode=OneWay}">
+                        <FontIcon Glyph="&#xE81C;" FontSize="24" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" />
+                        <TextBlock Text="{x:Bind EmptyText, Mode=OneWay}" Style="{StaticResource BodyTextStyle}"
+                                   Foreground="{StaticResource TextSecondaryBrush}" TextAlignment="Center" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <StackPanel x:Name="DetailPanel" Grid.Row="0" Grid.Column="1" Spacing="16">
+                <Border Style="{StaticResource PanelStyle}" Padding="20">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="{x:Bind DetailTitle, Mode=OneWay}" FontSize="18" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                        <TextBlock Text="{x:Bind DetailBody, Mode=OneWay}" Style="{StaticResource MonoDataStyle}"
+                                   Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                        <TextBlock Text="To restore Windows to a restore point, launch the built-in Windows System Restore wizard (rstrui.exe)."
+                                   Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" />
+                        <Button Content="Open System Restore" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Left" Click="OpenRestore_Click" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource PanelStyle}" Padding="20">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Session Rollback" Style="{StaticResource SectionHeaderStyle}" AutomationProperties.HeadingLevel="Level2" />
+                        <TextBlock Text="{x:Bind Rollback.SummaryText, Mode=OneWay}" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" />
+                        <Button Content="Rollback Session Changes" Style="{StaticResource DangerButtonStyle}" HorizontalAlignment="Left"
+                                IsEnabled="{x:Bind CanRollbackNow, Mode=OneWay}" Click="RollbackSession_Click" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Page>

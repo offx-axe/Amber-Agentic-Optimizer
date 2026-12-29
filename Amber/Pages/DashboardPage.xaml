@@ -1,0 +1,285 @@
+<Page
+    x:Class="Aether.Pages.DashboardPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Aether"
+    xmlns:models="using:Aether.Models"
+    Background="Transparent" Loaded="Page_Loaded" Unloaded="Page_Unloaded">
+
+    <Page.Resources>
+        <DataTemplate x:Key="TelemetryCardTemplate" x:DataType="models:TelemetryCard">
+            <Border Style="{StaticResource PanelStyle}" Padding="16,14">
+                <StackPanel Spacing="6">
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{x:Bind Label}" Style="{StaticResource CaptionTextStyle}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{x:Bind Detail, Mode=OneWay}" HorizontalAlignment="Right"
+                                   TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Detail, Mode=OneWay}"
+                                   Style="{StaticResource MonoDataStyle}" VerticalAlignment="Center" />
+                    </Grid>
+                    <TextBlock Text="{x:Bind PercentText, Mode=OneWay}" Style="{StaticResource MonoValueLargeStyle}" Margin="0,2,0,2" />
+                    <ProgressBar Height="3" MinHeight="3" Minimum="0" Maximum="100" Value="{x:Bind Percent, Mode=OneWay}"
+                                 AutomationProperties.Name="{x:Bind Label}" />
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
+        <DataTemplate x:Key="OptimizationRowTemplate" x:DataType="models:OptimizationItem">
+            <Border BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="16,14">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="4">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="{x:Bind Title}" Style="{StaticResource BodyTextStyle}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <Border CornerRadius="{StaticResource BadgeCornerRadius}" Padding="6,2" VerticalAlignment="Center"
+                                    Background="{x:Bind local:UI.StatusBg(Status), Mode=OneWay}">
+                                <TextBlock Text="{x:Bind local:UI.StatusText(Status), Mode=OneWay}" Style="{StaticResource MonoBadgeStyle}"
+                                           Foreground="{x:Bind local:UI.StatusFg(Status), Mode=OneWay}" />
+                            </Border>
+                        </StackPanel>
+                        <TextBlock Text="{x:Bind Description, Mode=OneWay}" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="Configure" Style="{StaticResource SecondaryButtonStyle}"
+                            Height="30" MinHeight="30" Tag="{x:Bind NavKey}" Click="Configure_Click" VerticalAlignment="Center"
+                            ToolTipService.ToolTip="Open dedicated settings page" />
+                    <ToggleSwitch Grid.Column="2" MinWidth="0" OnContent="" OffContent="" VerticalAlignment="Center"
+                                  Tag="{x:Bind}" IsOn="{x:Bind IsEnabled, Mode=OneWay}" Toggled="Opt_Toggled"
+                                  AutomationProperties.Name="{x:Bind Title}" />
+                </Grid>
+            </Border>
+        </DataTemplate>
+
+        <DataTemplate x:Key="LogRowTemplate" x:DataType="models:LogEntry">
+            <Border BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="0,10">
+                <StackPanel Spacing="4">
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="{x:Bind Time}" FontFamily="{StaticResource MonoFont}" FontSize="12"
+                                       Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                            <Border CornerRadius="{StaticResource BadgeCornerRadius}" Padding="6,2" Background="{x:Bind local:UI.LogBg(Succeeded)}">
+                                <TextBlock Text="{x:Bind local:UI.LogText(Succeeded)}" Style="{StaticResource MonoBadgeStyle}"
+                                           Foreground="{x:Bind local:UI.LogFg(Succeeded)}" />
+                            </Border>
+                        </StackPanel>
+                        <HyperlinkButton Grid.Column="1" Content="Details" Tag="{x:Bind}" FontSize="12" MinHeight="28" Padding="6,2"
+                                         HorizontalAlignment="Right" Foreground="{StaticResource AccentPrimaryBrush}"
+                                         AutomationProperties.Name="{x:Bind Summary}"
+                                         ToolTipService.ToolTip="Inspect full action output"
+                                         Click="ViewLogDetails_Click" />
+                    </Grid>
+                    <TextBlock Text="{x:Bind Summary}" Style="{StaticResource BodyTextStyle}" FontSize="12"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </Page.Resources>
+
+    <Grid>
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <VisualState x:Name="WideState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="1040" />
+                    </VisualState.StateTriggers>
+                </VisualState>
+                <VisualState x:Name="NarrowState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <!-- Switch 4-up telemetry strip to 2x2 grid -->
+                        <Setter Target="TelemetryCol2.Width" Value="0" />
+                        <Setter Target="TelemetryCol3.Width" Value="0" />
+                        <Setter Target="RamCard.(Grid.Row)" Value="1" />
+                        <Setter Target="RamCard.(Grid.Column)" Value="0" />
+                        <Setter Target="DiskCard.(Grid.Row)" Value="1" />
+                        <Setter Target="DiskCard.(Grid.Column)" Value="1" />
+                        <!-- Stack Overview and Right Column vertically -->
+                        <Setter Target="SplitCol1.Width" Value="0" />
+                        <Setter Target="RightColumn.(Grid.Row)" Value="1" />
+                        <Setter Target="RightColumn.(Grid.Column)" Value="0" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <Grid x:Name="RootLayout" Padding="24,16,24,24" RowSpacing="20">
+
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <Grid Grid.Row="0" ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="2">
+                    <TextBlock Text="Dashboard" Style="{StaticResource PageTitleStyle}" AutomationProperties.HeadingLevel="Level1" />
+                    <TextBlock Text="Real-time hardware telemetry and AI-assisted system tuning" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Border Background="{StaticResource BgPanelBrush}" BorderBrush="{StaticResource BorderSubtleBrush}"
+                            BorderThickness="1" CornerRadius="{StaticResource ControlCornerRadius}" Padding="10,6" Height="32">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <Ellipse Width="7" Height="7" Fill="{x:Bind local:UI.DotBrush(ViewModel.IsHealthy), Mode=OneWay}" VerticalAlignment="Center" />
+                            <TextBlock Text="{x:Bind ViewModel.HealthText, Mode=OneWay}" FontSize="12" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                    <Grid>
+                        <Button Width="32" Height="32" Padding="0" Style="{StaticResource SecondaryButtonStyle}"
+                                Click="Notifications_Click" AutomationProperties.Name="Notifications and thermal alerts"
+                                ToolTipService.ToolTip="View notifications &amp; thermal alerts">
+                            <FontIcon Glyph="&#xEA8F;" FontSize="14" />
+                        </Button>
+                        <Ellipse Width="7" Height="7" Fill="{StaticResource AccentPrimaryBrush}"
+                                 HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,5,5,0" IsHitTestVisible="False"
+                                 Visibility="{x:Bind local:UI.Vis(ViewModel.HasUnreadAlerts), Mode=OneWay}" />
+                    </Grid>
+                    <Button Height="32" Style="{StaticResource PrimaryButtonStyle}" Click="ScanWithAi_Click"
+                            AutomationProperties.Name="Scan with AI"
+                            ToolTipService.ToolTip="Open AI Agent to diagnose bottlenecks and suggest tweaks">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon Glyph="&#xE945;" FontSize="14" />
+                            <TextBlock Text="Scan with AI" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- Overview strip -->
+            <Grid x:Name="TelemetryStrip" Grid.Row="1" ColumnSpacing="12" RowSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition x:Name="TelemetryCol2" Width="*" />
+                    <ColumnDefinition x:Name="TelemetryCol3" Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <ContentControl Grid.Row="0" Grid.Column="0" Content="{x:Bind ViewModel.Cpu}" ContentTemplate="{StaticResource TelemetryCardTemplate}" HorizontalContentAlignment="Stretch" />
+                <ContentControl Grid.Row="0" Grid.Column="1" Content="{x:Bind ViewModel.Gpu}" ContentTemplate="{StaticResource TelemetryCardTemplate}" HorizontalContentAlignment="Stretch" />
+                <ContentControl x:Name="RamCard" Grid.Row="0" Grid.Column="2" Content="{x:Bind ViewModel.Ram}" ContentTemplate="{StaticResource TelemetryCardTemplate}" HorizontalContentAlignment="Stretch" />
+                <ContentControl x:Name="DiskCard" Grid.Row="0" Grid.Column="3" Content="{x:Bind ViewModel.Disk}" ContentTemplate="{StaticResource TelemetryCardTemplate}" HorizontalContentAlignment="Stretch" />
+            </Grid>
+
+            <!-- Asymmetric split -->
+            <Grid Grid.Row="2" ColumnSpacing="16" RowSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.75*" />
+                    <ColumnDefinition x:Name="SplitCol1" Width="1*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Optimization overview -->
+                <StackPanel Grid.Row="0" Grid.Column="0" Spacing="10">
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Optimization Overview" Style="{StaticResource SectionHeaderStyle}" AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center" />
+                        <ProgressRing Grid.Column="1" Width="14" Height="14" IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
+                                      Visibility="{x:Bind local:UI.Vis(ViewModel.IsBusy), Mode=OneWay}" />
+                    </Grid>
+                    <Border Style="{StaticResource PanelStyle}">
+                        <StackPanel Margin="0,-1,0,0">
+                            <ItemsRepeater ItemsSource="{x:Bind ViewModel.Optimizations}" ItemTemplate="{StaticResource OptimizationRowTemplate}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Right column -->
+                <StackPanel x:Name="RightColumn" Grid.Row="0" Grid.Column="1" Spacing="16">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Quick Actions" Style="{StaticResource SectionHeaderStyle}" AutomationProperties.HeadingLevel="Level2" />
+                        <Border Style="{StaticResource PanelStyle}">
+                            <StackPanel Margin="0,-1,0,0">
+                                <Button Style="{StaticResource RowButtonStyle}" BorderThickness="0,1,0,0" Padding="16,10" Tag="debloat" AutomationProperties.Name="Clean temporary files" Click="QuickAction_Click">
+                                    <Grid ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="&#xE74D;" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
+                                        <TextBlock Grid.Column="1" Text="Clean temporary files" VerticalAlignment="Center" />
+                                        <FontIcon Grid.Column="2" Glyph="&#xE76C;" FontSize="11" Foreground="{StaticResource TextMutedBrush}" />
+                                    </Grid>
+                                </Button>
+                                <Button Style="{StaticResource RowButtonStyle}" BorderThickness="0,1,0,0" Padding="16,10" Tag="startup" AutomationProperties.Name="Manage startup applications" Click="QuickAction_Click">
+                                    <Grid ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="&#xE7B5;" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
+                                        <TextBlock Grid.Column="1" Text="Manage startup applications" VerticalAlignment="Center" />
+                                        <FontIcon Grid.Column="2" Glyph="&#xE76C;" FontSize="11" Foreground="{StaticResource TextMutedBrush}" />
+                                    </Grid>
+                                </Button>
+                                <Button Style="{StaticResource RowButtonStyle}" BorderThickness="0,1,0,0" Padding="16,10" Tag="games" AutomationProperties.Name="Optimize gaming settings" Click="QuickAction_Click">
+                                    <Grid ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="&#xE7FC;" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
+                                        <TextBlock Grid.Column="1" Text="Optimize gaming settings" VerticalAlignment="Center" />
+                                        <FontIcon Grid.Column="2" Glyph="&#xE76C;" FontSize="11" Foreground="{StaticResource TextMutedBrush}" />
+                                    </Grid>
+                                </Button>
+                                <Button Style="{StaticResource RowButtonStyle}" BorderThickness="0,1,0,0" Padding="16,10" Tag="services" AutomationProperties.Name="Review background services" Click="QuickAction_Click">
+                                    <Grid ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="&#xE912;" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
+                                        <TextBlock Grid.Column="1" Text="Review background services" VerticalAlignment="Center" />
+                                        <FontIcon Grid.Column="2" Glyph="&#xE76C;" FontSize="11" Foreground="{StaticResource TextMutedBrush}" />
+                                    </Grid>
+                                </Button>
+                                <Button Style="{StaticResource RowButtonStyle}" BorderThickness="0,1,0,0" Padding="16,10" Tag="restore" AutomationProperties.Name="Create a restore point" Click="QuickAction_Click">
+                                    <Grid ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="&#xE81C;" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
+                                        <TextBlock Grid.Column="1" Text="Create a restore point" VerticalAlignment="Center" />
+                                        <FontIcon Grid.Column="2" Glyph="&#xE76C;" FontSize="11" Foreground="{StaticResource TextMutedBrush}" />
+                                    </Grid>
+                                </Button>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel Spacing="10">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Recent Activity" Style="{StaticResource SectionHeaderStyle}" AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.ActivitySummaryText, Mode=OneWay}" Style="{StaticResource CaptionTextStyle}" VerticalAlignment="Center" />
+                        </Grid>
+                        <Border Style="{StaticResource PanelStyle}" Padding="16,8,16,12">
+                            <Grid>
+                                <StackPanel Margin="0,-1,0,0" Visibility="{x:Bind local:UI.Vis(ViewModel.HasLogs), Mode=OneWay}">
+                                    <ItemsRepeater ItemsSource="{x:Bind ViewModel.Logs}" ItemTemplate="{StaticResource LogRowTemplate}" />
+                                </StackPanel>
+                                <StackPanel MinHeight="140" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="8,16"
+                                            Visibility="{x:Bind local:UI.Vis(ViewModel.HasNoLogs), Mode=OneWay}">
+                                    <FontIcon Glyph="&#xE9D9;" FontSize="24" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" />
+                                    <TextBlock Text="No optimization actions recorded in this session." Style="{StaticResource BodyTextStyle}"
+                                               Foreground="{StaticResource TextSecondaryBrush}" TextAlignment="Center" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </ScrollViewer>
+</Grid>
+</Page>
